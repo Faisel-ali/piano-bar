@@ -15,7 +15,8 @@ import {
     faChevronDown, faChevronUp, faFilter, faCalendarDays, faTimesCircle,faShrimp,faWandMagicSparkles,
     faReceipt, faChevronRight, faListUl, faHourglassHalf, faCog, faCheckDouble,faPizzaSlice,
     faChevronLeft, faDrumstickBite, faTag,faBowlFood,faBacon,faFireFlameCurved,faBolt, faLeaf, faStar, faFish, faSeedling, faUtensils,faMagnifyingGlass,
-    faBan, faTriangleExclamation, faSun, faMoon, faBagShopping, faTruck, faPrint
+    faBan, faTriangleExclamation, faSun, faMoon, faBagShopping, faTruck, faPrint,
+    faCalendarCheck, faChair, faPhone, faCheck, faPercent, faCircleXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import logo from "./assets/logo.svg";
 
@@ -391,7 +392,7 @@ function useToasts() {
 }
 
 /* ─────────────────────── ORDER DETAIL MODAL ────────────────────── */
-function OrderDetailModal({ order, onClose, onUpdateStatus, onPrintReceipt }) {
+function OrderDetailModal({ order, onClose, onUpdateStatus, onPrintReceipt, currency = "GHC" }) {
     if (!order) return null;
     const currentIdx = STATUSES.indexOf(order.status);
     const type = order.order_type || "dine_in";
@@ -481,7 +482,7 @@ function OrderDetailModal({ order, onClose, onUpdateStatus, onPrintReceipt }) {
                             borderBottom: i < order.items.length-1 ? "1px solid var(--border-color)" : "none" }}>
                             <div style={{ display:"flex", justifyContent:"space-between", fontSize:14, fontWeight:600, gap:8 }}>
                                 <span style={{ minWidth:0, overflow:"hidden", textOverflow:"ellipsis" }}>{item.name} × {item.qty}</span>
-                                <span style={{ color:"#c9a84c", flexShrink:0 }}>GHC {item.price * item.qty}</span>
+                                <span style={{ color:"#c9a84c", flexShrink:0 }}>{currency} {item.price * item.qty}</span>
                             </div>
                             {item.variant && (
                                 <div style={{ fontSize:12, color:"#c9a84c90", marginTop:3, display:"flex", alignItems:"center", gap:4 }}>
@@ -500,10 +501,32 @@ function OrderDetailModal({ order, onClose, onUpdateStatus, onPrintReceipt }) {
                             )}
                         </div>
                     ))}
+                    {(order.discount_amount > 0 || order.tax_amount > 0 || order.service_charge_amount > 0) && (
+                        <div style={{ paddingTop:8, borderTop:"1px solid var(--border-color)", display:"flex", flexDirection:"column", gap:4 }}>
+                            <div style={{ display:"flex", justifyContent:"space-between", fontSize:12, color:"var(--text-muted)" }}>
+                                <span>Subtotal</span><span>{currency} {Number(order.subtotal ?? order.total).toFixed(2)}</span>
+                            </div>
+                            {order.discount_amount > 0 && (
+                                <div style={{ display:"flex", justifyContent:"space-between", fontSize:12, color:"#4ade80" }}>
+                                    <span>Discount{order.promo_code ? ` (${order.promo_code})` : ""}</span><span>-{currency} {Number(order.discount_amount).toFixed(2)}</span>
+                                </div>
+                            )}
+                            {order.tax_amount > 0 && (
+                                <div style={{ display:"flex", justifyContent:"space-between", fontSize:12, color:"var(--text-muted)" }}>
+                                    <span>{order.tax_label || "Tax"}</span><span>{currency} {Number(order.tax_amount).toFixed(2)}</span>
+                                </div>
+                            )}
+                            {order.service_charge_amount > 0 && (
+                                <div style={{ display:"flex", justifyContent:"space-between", fontSize:12, color:"var(--text-muted)" }}>
+                                    <span>{order.service_charge_label || "Service Charge"}</span><span>{currency} {Number(order.service_charge_amount).toFixed(2)}</span>
+                                </div>
+                            )}
+                        </div>
+                    )}
                     <div style={{ display:"flex", justifyContent:"space-between", fontWeight:700, fontSize:16,
                         paddingTop:10, borderTop:"1px solid var(--border-color)" }}>
                         <span style={{ color:"var(--text-muted)" }}>Total</span>
-                        <span style={{ color:"#c9a84c" }}>GHC {order.total}</span>
+                        <span style={{ color:"#c9a84c" }}>{currency} {order.total}</span>
                     </div>
                 </div>
 
@@ -547,6 +570,7 @@ function OrderDetailModal({ order, onClose, onUpdateStatus, onPrintReceipt }) {
 function ReceiptModal({ order, restaurant, onClose }) {
     if (!order) return null;
     const type = order.order_type || "dine_in";
+    const currency = restaurant?.currency_symbol || "GHC";
     const itemsTotal = order.items.reduce((s, i) => s + i.price * i.qty, 0);
     return (
         <div onClick={e => e.target === e.currentTarget && onClose()}
@@ -610,10 +634,25 @@ function ReceiptModal({ order, restaurant, onClose }) {
 
                     <div style={{ borderTop:"1px dashed #999", paddingTop:10, fontSize:13 }}>
                         <div style={{ display:"flex", justifyContent:"space-between", marginBottom:4 }}>
-                            <span>Subtotal</span><span>GHC {itemsTotal.toFixed(2)}</span>
+                            <span>Subtotal</span><span>{currency} {itemsTotal.toFixed(2)}</span>
                         </div>
+                        {order.discount_amount > 0 && (
+                            <div style={{ display:"flex", justifyContent:"space-between", marginBottom:4 }}>
+                                <span>Discount{order.promo_code ? ` (${order.promo_code})` : ""}</span><span>-{currency} {Number(order.discount_amount).toFixed(2)}</span>
+                            </div>
+                        )}
+                        {order.tax_amount > 0 && (
+                            <div style={{ display:"flex", justifyContent:"space-between", marginBottom:4 }}>
+                                <span>{order.tax_label || "Tax"}</span><span>{currency} {Number(order.tax_amount).toFixed(2)}</span>
+                            </div>
+                        )}
+                        {order.service_charge_amount > 0 && (
+                            <div style={{ display:"flex", justifyContent:"space-between", marginBottom:4 }}>
+                                <span>{order.service_charge_label || "Service Charge"}</span><span>{currency} {Number(order.service_charge_amount).toFixed(2)}</span>
+                            </div>
+                        )}
                         <div style={{ display:"flex", justifyContent:"space-between", fontWeight:700, fontSize:16 }}>
-                            <span>Total</span><span>GHC {Number(order.total).toFixed(2)}</span>
+                            <span>Total</span><span>{currency} {Number(order.total).toFixed(2)}</span>
                         </div>
                     </div>
 
@@ -651,7 +690,7 @@ function ReceiptModal({ order, restaurant, onClose }) {
 }
 
 /* ─────────────────────── CUSTOMER ORDERS PAGE ───────────────────── */
-function CustomerOrdersPage({ tableNo, restaurantId }) {
+function CustomerOrdersPage({ tableNo, restaurantId, currency = "GHC" }) {
     const [myOrders, setMyOrders] = useState([]);
     const [loading, setLoading]   = useState(true);
     const [expandedId, setExpandedId] = useState(null);
@@ -817,7 +856,7 @@ function CustomerOrdersPage({ tableNo, restaurantId }) {
                     </button>
                 </div>
                 {trackedOrder
-                    ? <OrderTrackCard order={trackedOrder} expanded={true} onToggle={() => {}} />
+                    ? <OrderTrackCard order={trackedOrder} expanded={true} onToggle={() => {}} currency={currency} />
                     : (
                         <div style={{ textAlign:"center", padding:"30px 20px" }}>
                             <FontAwesomeIcon icon={faSpinner} spin style={{ fontSize:24, color:"var(--text-dimmer)", marginBottom:12 }} />
@@ -856,7 +895,8 @@ function CustomerOrdersPage({ tableNo, restaurantId }) {
                     {visible.map(order => (
                         <OrderTrackCard key={order.id} order={order}
                                         expanded={expandedId === order.id}
-                                        onToggle={() => setExpandedId(expandedId === order.id ? null : order.id)} />
+                                        onToggle={() => setExpandedId(expandedId === order.id ? null : order.id)}
+                                        currency={currency} />
                     ))}
                 </>
             )}
@@ -866,7 +906,7 @@ function CustomerOrdersPage({ tableNo, restaurantId }) {
 
 /* Single order card used both in the "all my orders" list and in the
    focused single-order view shown right after tracking a code. */
-function OrderTrackCard({ order, expanded, onToggle }) {
+function OrderTrackCard({ order, expanded, onToggle, currency = "GHC" }) {
     const currentIdx = STATUSES.indexOf(order.status);
     const isReady    = order.status === "Ready";
     const type       = order.order_type || "dine_in";
@@ -905,7 +945,7 @@ function OrderTrackCard({ order, expanded, onToggle }) {
                             Order code #{orderCodeOf(order)}
                         </div>
                     )}
-                    <div style={{ fontWeight:700, color:"#c9a84c", fontSize:17 }}>GHC {order.total}</div>
+                    <div style={{ fontWeight:700, color:"#c9a84c", fontSize:17 }}>{currency} {order.total}</div>
                 </div>
                 <div style={{ display:"flex", alignItems:"center", gap:8, flexShrink:0 }}>
                     <span style={{ padding:"4px 12px", borderRadius:20, fontSize:11, fontWeight:700,
@@ -961,7 +1001,7 @@ function OrderTrackCard({ order, expanded, onToggle }) {
                         <div key={i} style={{ marginBottom:10 }}>
                             <div style={{ display:"flex", justifyContent:"space-between", fontSize:14, fontWeight:600, gap:8 }}>
                                 <span style={{ minWidth:0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{item.name} × {item.qty}</span>
-                                <span style={{ color:"#c9a84c", flexShrink:0 }}>GHC {item.price * item.qty}</span>
+                                <span style={{ color:"#c9a84c", flexShrink:0 }}>{currency} {item.price * item.qty}</span>
                             </div>
                             {item.variant && (
                                 <div style={{ fontSize:12, color:"#c9a84c90", marginTop:2, display:"flex", alignItems:"center", gap:4 }}>
@@ -995,6 +1035,18 @@ export default function App() {
 
     const [cart, setCart]     = useState([]);
     const [orders, setOrders] = useState([]);
+
+    // Promo code state — applied at checkout, validated live against promo_codes
+    const [promoInput, setPromoInput] = useState("");
+    const [appliedPromo, setAppliedPromo] = useState(null);
+    const [promoChecking, setPromoChecking] = useState(false);
+    const [promoError, setPromoError] = useState("");
+
+    // Reservation request form state
+    const [reservationForm, setReservationForm] = useState({ guest_name:"", phone:"", party_size:"2", date:"", time:"", notes:"" });
+    const [reservationSubmitting, setReservationSubmitting] = useState(false);
+    const [reservationConfirmed, setReservationConfirmed] = useState(null);
+
     const [tableNo, setTableNo] = useState(() => {
         try { return new URLSearchParams(window.location.search).get("table") || ""; }
         catch { return ""; }
@@ -1153,6 +1205,7 @@ export default function App() {
 
     const isExpired   = restaurant?.plan_expires_at ? new Date(restaurant.plan_expires_at) < new Date() : false;
     const isSuspended = restaurant?.status === "suspended" || isExpired;
+    const currency    = restaurant?.currency_symbol || "GHC";
 
     const fetchOrders = useCallback(async () => {
         if (!restaurant?.id) return;
@@ -1192,6 +1245,47 @@ export default function App() {
     const cartTotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
     const cartCount = cart.reduce((s, i) => s + i.qty, 0);
 
+    // Discount / tax / service charge breakdown for checkout
+    const discountAmount = appliedPromo
+        ? Math.min(
+            appliedPromo.discount_type === "percent" ? cartTotal * appliedPromo.discount_value / 100 : appliedPromo.discount_value,
+            cartTotal
+        )
+        : 0;
+    const taxRate          = Number(restaurant?.tax_rate) || 0;
+    const serviceChargeRate = Number(restaurant?.service_charge_rate) || 0;
+    const taxLabel          = restaurant?.tax_label || "Tax";
+    const serviceChargeLabel = restaurant?.service_charge_label || "Service Charge";
+    const taxableBase       = Math.max(0, cartTotal - discountAmount);
+    const taxAmount         = taxableBase * taxRate / 100;
+    const serviceChargeAmount = taxableBase * serviceChargeRate / 100;
+    const grandTotal        = taxableBase + taxAmount + serviceChargeAmount;
+
+    const applyPromoCode = async () => {
+        const code = promoInput.trim().toUpperCase();
+        if (!code) return;
+        if (!restaurant?.id) { setPromoError("Could not verify restaurant. Try again in a moment."); return; }
+        setPromoChecking(true); setPromoError("");
+        const { data, error } = await supabase
+            .from("promo_codes").select("*")
+            .eq("restaurant_id", restaurant.id)
+            .ilike("code", code)
+            .eq("active", true)
+            .maybeSingle();
+        setPromoChecking(false);
+        if (error || !data) { setPromoError("That code isn't valid."); return; }
+        if (data.expires_at && new Date(data.expires_at) < new Date()) { setPromoError("That code has expired."); return; }
+        if (data.max_uses != null && data.uses_count >= data.max_uses) { setPromoError("That code has already been used up."); return; }
+        if (data.min_order_amount > 0 && cartTotal < data.min_order_amount) {
+            setPromoError(`This code needs a minimum order of ${currency} ${Number(data.min_order_amount).toFixed(2)}.`);
+            return;
+        }
+        setAppliedPromo(data);
+        setPromoInput("");
+        addToast(`Code "${data.code}" applied!`);
+    };
+    const removePromoCode = () => { setAppliedPromo(null); setPromoError(""); };
+
     const addToCart = (item, opts = [], note = "", variant = null) => {
         const effectivePrice = variant ? variant.price : item.price;
         const variantLabel   = variant ? variant.label : null;
@@ -1208,6 +1302,24 @@ export default function App() {
             prev.map(c => c._key === key ? { ...c, qty: c.qty+delta } : c).filter(c => c.qty > 0)
         );
 
+    /* ── orders table — new pricing-breakdown columns ─────────────────
+       Requires this migration in Supabase (in addition to the
+       menu_taxonomy / currency_symbol / tax_rate / promo_codes /
+       reservations migrations already noted elsewhere in this app and
+       in OwnerDashboard.jsx):
+
+       alter table orders add column if not exists subtotal numeric;
+       alter table orders add column if not exists discount_amount numeric not null default 0;
+       alter table orders add column if not exists promo_code text;
+       alter table orders add column if not exists tax_amount numeric not null default 0;
+       alter table orders add column if not exists tax_label text;
+       alter table orders add column if not exists service_charge_amount numeric not null default 0;
+       alter table orders add column if not exists service_charge_label text;
+
+       `total` (already an existing column) now holds the final grand
+       total — subtotal minus discount, plus tax, plus service charge —
+       rather than a flat sum of item prices. No RLS change needed.
+    ── */
     const submitOrder = async () => {
         if (!cart.length) { addToast("Your cart is empty.", "error"); return; }
         if (orderType === "dine_in" && !tableNo.trim()) {
@@ -1229,7 +1341,14 @@ export default function App() {
             delivery_address: orderType === "delivery" ? deliveryAddress.trim() : null,
             delivery_notes:   orderType === "delivery" ? (deliveryNotes.trim() || null) : null,
             items: cart.map(({ id, name, price, qty, opts, note, variant }) => ({ id, name, price, qty, opts, note, variant })),
-            total: cartTotal, status:"Pending",
+            subtotal: cartTotal,
+            discount_amount: discountAmount,
+            promo_code: appliedPromo?.code || null,
+            tax_amount: taxAmount,
+            tax_label: taxLabel,
+            service_charge_amount: serviceChargeAmount,
+            service_charge_label: serviceChargeLabel,
+            total: grandTotal, status:"Pending",
             restaurant_id: restaurant?.id || null,
         }).select().single();
 
@@ -1237,6 +1356,12 @@ export default function App() {
             addToast("Failed to send order. Try again.", "error");
             setSubmitting(false);
             return;
+        }
+
+        // Best-effort usage count bump — not transactional, but fine for this scale
+        if (appliedPromo) {
+            supabase.from("promo_codes").update({ uses_count: appliedPromo.uses_count + 1 }).eq("id", appliedPromo.id)
+                .then(() => {}).catch(() => {});
         }
 
         if (orderType !== "dine_in") {
@@ -1248,8 +1373,37 @@ export default function App() {
         }
 
         setCart([]); setGuestName(""); setCustomerPhone(""); setDeliveryAddress(""); setDeliveryNotes("");
+        setAppliedPromo(null); setPromoInput(""); setPromoError("");
         setScene("orders");
         setSubmitting(false);
+    };
+
+    const submitReservation = async () => {
+        const f = reservationForm;
+        if (!f.guest_name.trim() || !f.phone.trim() || !f.date || !f.time) {
+            addToast("Please fill in your name, phone, date, and time.", "error"); return;
+        }
+        if (!restaurant?.id) { addToast("Could not verify restaurant. Try again in a moment.", "error"); return; }
+        setReservationSubmitting(true);
+        const reservationAt = new Date(`${f.date}T${f.time}`);
+        const { data, error } = await supabase.from("reservations").insert({
+            restaurant_id: restaurant.id,
+            guest_name: f.guest_name.trim(),
+            phone: f.phone.trim(),
+            party_size: Number(f.party_size) || 1,
+            reservation_at: reservationAt.toISOString(),
+            notes: f.notes.trim() || null,
+            status: "pending",
+            source: "customer",
+        }).select().single();
+        setReservationSubmitting(false);
+        if (error || !data) {
+            addToast("Failed to send your reservation request. Try again.", "error");
+            return;
+        }
+        setReservationConfirmed(data);
+        setReservationForm({ guest_name:"", phone:"", party_size:"2", date:"", time:"", notes:"" });
+        addToast("Reservation request sent!");
     };
 
     const tryPin = async () => {
@@ -1346,10 +1500,10 @@ export default function App() {
                         <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
                             {hasVariants ? (
                                 <span style={{ color:"#c9a84c", fontWeight:600, fontSize:14 }}>
-                                    From GHC {Math.min(...item.variants.map(v => v.price))}
+                                    From {currency} {Math.min(...item.variants.map(v => v.price))}
                                 </span>
                             ) : (
-                                <span style={{ color:"#c9a84c", fontWeight:600, fontSize:15 }}>GHC {item.price}</span>
+                                <span style={{ color:"#c9a84c", fontWeight:600, fontSize:15 }}>{currency} {item.price}</span>
                             )}
                             {hasVariants && (
                                 <span style={{ fontSize:10, background:"#c9a84c18", color:"#c9a84c",
@@ -1542,7 +1696,7 @@ export default function App() {
             </div>
 
             <OrderDetailModal order={selectedOrder} onClose={() => setSelectedOrder(null)} onUpdateStatus={updateStatus}
-                              onPrintReceipt={(o) => { setSelectedOrder(null); setReceiptOrder(o); }} />
+                              onPrintReceipt={(o) => { setSelectedOrder(null); setReceiptOrder(o); }} currency={currency} />
             <ReceiptModal order={receiptOrder} restaurant={restaurant} onClose={() => setReceiptOrder(null)} />
 
             {/* ════════ NAV ════════ */}
@@ -1685,6 +1839,13 @@ export default function App() {
                                                 color:"var(--text-dim)", cursor:"pointer", fontSize:12.5, letterSpacing:0.3,
                                                 display:"flex", alignItems:"center", gap:6 }}>
                                         <FontAwesomeIcon icon={faListUl} style={{ fontSize:11 }} /> Track an existing order
+                                    </button>
+
+                                    <button className="wc-in" onClick={() => { setReservationConfirmed(null); setScene("reserve"); }}
+                                            style={{ animationDelay:"0.52s", marginTop:10, background:"transparent", border:"none",
+                                                color:"var(--text-dim)", cursor:"pointer", fontSize:12.5, letterSpacing:0.3,
+                                                display:"flex", alignItems:"center", gap:6 }}>
+                                        <FontAwesomeIcon icon={faChair} style={{ fontSize:11 }} /> Reserve a table
                                     </button>
                                 </div>
                             )}
@@ -1831,6 +1992,13 @@ export default function App() {
                                         <FontAwesomeIcon icon={faListUl} /> View my orders
                                         <FontAwesomeIcon icon={faChevronRight} style={{ fontSize:11 }} />
                                     </button>
+                                    <button onClick={() => { setReservationConfirmed(null); setScene("reserve"); }}
+                                            style={{ width:"100%", marginTop:8, padding:"13px", borderRadius:14,
+                                                background:"transparent", border:"1px solid var(--border-color)", color:"var(--text-muted)",
+                                                cursor:"pointer", fontSize:14, display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}>
+                                        <FontAwesomeIcon icon={faChair} /> Reserve a table
+                                        <FontAwesomeIcon icon={faChevronRight} style={{ fontSize:11 }} />
+                                    </button>
                                 </>
                             )}
 
@@ -1914,17 +2082,69 @@ export default function App() {
                                         {" "}× {item.qty}
                                     </span>
                                     <div style={{ display:"flex", alignItems:"center", gap:5, flexShrink:0 }}>
-                                        <span style={{ color:"#c9a84c", fontSize:13 }}>GHC {item.price * item.qty}</span>
+                                        <span style={{ color:"#c9a84c", fontSize:13 }}>{currency} {item.price * item.qty}</span>
                                         <QtyBtn small onClick={() => changeQty(item._key, -1)}><FontAwesomeIcon icon={faMinus} /></QtyBtn>
                                         <QtyBtn small accent onClick={() => changeQty(item._key, 1)}><FontAwesomeIcon icon={faPlus} /></QtyBtn>
                                     </div>
                                 </div>
                             ))}
                         </div>
+
+                        <div style={{ borderTop:"1px solid var(--border-color)", paddingTop:8, marginBottom:8 }}>
+                            {appliedPromo ? (
+                                <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between",
+                                    background:"#15803d1a", border:"1px solid #15803d40", borderRadius:10, padding:"7px 10px", marginBottom:8 }}>
+                                    <span style={{ fontSize:12, color:"#4ade80", display:"flex", alignItems:"center", gap:6 }}>
+                                        <FontAwesomeIcon icon={faPercent} /> "{appliedPromo.code}" applied
+                                    </span>
+                                    <button onClick={removePromoCode}
+                                            style={{ background:"transparent", border:"none", color:"#f87171", cursor:"pointer", fontSize:12,
+                                                display:"flex", alignItems:"center", gap:4 }}>
+                                        <FontAwesomeIcon icon={faCircleXmark} /> Remove
+                                    </button>
+                                </div>
+                            ) : (
+                                <div style={{ display:"flex", gap:6, marginBottom:promoError?4:8 }}>
+                                    <input type="text" placeholder="Promo code" value={promoInput}
+                                           onChange={e => { setPromoInput(e.target.value.toUpperCase()); setPromoError(""); }}
+                                           onKeyDown={e => e.key === "Enter" && applyPromoCode()}
+                                           style={{ flex:1, padding:"8px 10px", fontSize:13, textTransform:"uppercase" }} />
+                                    <button onClick={applyPromoCode} disabled={promoChecking || !promoInput.trim()}
+                                            style={{ padding:"8px 14px", borderRadius:10, border:"1px solid var(--border-color)",
+                                                background:"transparent", color:"#a78bfa", cursor: promoChecking?"wait":"pointer",
+                                                fontSize:12, fontWeight:600, flexShrink:0 }}>
+                                        {promoChecking ? <FontAwesomeIcon icon={faSpinner} spin /> : "Apply"}
+                                    </button>
+                                </div>
+                            )}
+                            {promoError && <p style={{ color:"#f87171", fontSize:11, margin:"0 0 8px" }}>{promoError}</p>}
+
+                            <div style={{ fontSize:12, color:"var(--text-muted)" }}>
+                                <div style={{ display:"flex", justifyContent:"space-between", marginBottom:2 }}>
+                                    <span>Subtotal</span><span>{currency} {cartTotal.toFixed(2)}</span>
+                                </div>
+                                {discountAmount > 0 && (
+                                    <div style={{ display:"flex", justifyContent:"space-between", marginBottom:2, color:"#4ade80" }}>
+                                        <span>Discount</span><span>-{currency} {discountAmount.toFixed(2)}</span>
+                                    </div>
+                                )}
+                                {taxAmount > 0 && (
+                                    <div style={{ display:"flex", justifyContent:"space-between", marginBottom:2 }}>
+                                        <span>{taxLabel} ({taxRate}%)</span><span>{currency} {taxAmount.toFixed(2)}</span>
+                                    </div>
+                                )}
+                                {serviceChargeAmount > 0 && (
+                                    <div style={{ display:"flex", justifyContent:"space-between", marginBottom:2 }}>
+                                        <span>{serviceChargeLabel} ({serviceChargeRate}%)</span><span>{currency} {serviceChargeAmount.toFixed(2)}</span>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
                         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:10 }}>
                             <div>
                                 <span style={{ color:"var(--text-muted)", fontSize:12 }}>{cartCount} item{cartCount!==1?"s":""} · </span>
-                                <span style={{ color:"#c9a84c", fontWeight:700, fontSize:16 }}>GHC {cartTotal}</span>
+                                <span style={{ color:"#c9a84c", fontWeight:700, fontSize:16 }}>{currency} {grandTotal.toFixed(2)}</span>
                             </div>
                             <button onClick={submitOrder} disabled={submitting}
                                     style={{ padding:"12px 20px", borderRadius:12,
@@ -1937,6 +2157,7 @@ export default function App() {
                                     ? <><FontAwesomeIcon icon={faSpinner} spin /> Sending…</>
                                     : <><FontAwesomeIcon icon={faPaperPlane} /> Send order</>}
                             </button>
+
                         </div>
                     </div>
                 </div>
@@ -1956,7 +2177,7 @@ export default function App() {
                             <div>
                                 <div style={{ fontWeight:700, fontSize:17 }}>{customizeItem.name}</div>
                                 <div style={{ color:"#c9a84c", fontWeight:600, marginTop:2, fontSize:15 }}>
-                                    GHC {chosenVariant ? chosenVariant.price : customizeItem.price}
+                                    {currency} {chosenVariant ? chosenVariant.price : customizeItem.price}
                                 </div>
                             </div>
                             <button onClick={() => setCustomizeItem(null)}
@@ -1983,7 +2204,7 @@ export default function App() {
                                                         display:"flex", flexDirection:"column", alignItems:"center", gap:4,
                                                         minWidth:100, flex:1 }}>
                                                 <span style={{ fontSize:14, fontWeight:700, color: sel ? "#c9a84c" : "var(--text-primary)" }}>{v.label}</span>
-                                                <span style={{ fontSize:13, color: sel ? "#c9a84c" : "var(--text-muted)" }}>GHC {v.price}</span>
+                                                <span style={{ fontSize:13, color: sel ? "#c9a84c" : "var(--text-muted)" }}>{currency} {v.price}</span>
                                                 {sel && <FontAwesomeIcon icon={faCircleCheck} style={{ fontSize:12, color:"#c9a84c", marginTop:2 }} />}
                                             </button>
                                         );
@@ -2040,7 +2261,7 @@ export default function App() {
                             <FontAwesomeIcon icon={faPlus} /> Add to order
                             {chosenVariant && (
                                 <span style={{ fontSize:13, opacity:0.85, fontWeight:400 }}>
-                                    — GHC {chosenVariant.price}
+                                    — {currency} {chosenVariant.price}
                                 </span>
                             )}
                         </button>
@@ -2049,7 +2270,89 @@ export default function App() {
             )}
 
             {/* ════════ CUSTOMER ORDERS ════════ */}
-            {scene === "orders" && <CustomerOrdersPage tableNo={tableNo} restaurantId={restaurant?.id} />}
+            {scene === "orders" && <CustomerOrdersPage tableNo={tableNo} restaurantId={restaurant?.id} currency={currency} />}
+
+            {/* ════════ RESERVE A TABLE ════════ */}
+            {scene === "reserve" && (
+                <div style={{ maxWidth:520, margin:"0 auto", padding:"20px 16px 60px" }}>
+                    <button onClick={() => setScene("customer")}
+                            style={{ background:"var(--bg-surface)", border:"1px solid var(--border-color)", borderRadius:10,
+                                padding:"8px 12px", cursor:"pointer", color:"#a78bfa", fontSize:13,
+                                display:"flex", alignItems:"center", gap:6, marginBottom:20 }}>
+                        <FontAwesomeIcon icon={faChevronLeft} /> Back
+                    </button>
+
+                    {reservationConfirmed ? (
+                        <div style={{ textAlign:"center", padding:"20px 10px" }}>
+                            <FontAwesomeIcon icon={faCircleCheck} style={{ fontSize:48, color:"#4ade80", marginBottom:16 }} />
+                            <h2 style={{ margin:"0 0 8px", fontSize:19, color:"var(--text-primary)", fontWeight:700 }}>Reservation requested!</h2>
+                            <p style={{ color:"var(--text-muted)", fontSize:14, lineHeight:1.6, marginBottom:20 }}>
+                                We've sent your request to the restaurant. They'll confirm by calling or texting <strong style={{ color:"#c9a84c" }}>{reservationConfirmed.phone}</strong>.
+                            </p>
+                            <div style={{ background:"var(--bg-surface)", border:"1px solid var(--border-color)", borderRadius:14, padding:16, textAlign:"left" }}>
+                                <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8, fontSize:13 }}>
+                                    <span style={{ color:"var(--text-muted)" }}>Name</span><span>{reservationConfirmed.guest_name}</span>
+                                </div>
+                                <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8, fontSize:13 }}>
+                                    <span style={{ color:"var(--text-muted)" }}>Party size</span><span>{reservationConfirmed.party_size} guest{reservationConfirmed.party_size!==1?"s":""}</span>
+                                </div>
+                                <div style={{ display:"flex", justifyContent:"space-between", fontSize:13 }}>
+                                    <span style={{ color:"var(--text-muted)" }}>Date & time</span>
+                                    <span>{new Date(reservationConfirmed.reservation_at).toLocaleString([],{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}</span>
+                                </div>
+                            </div>
+                            <button onClick={() => setScene("customer")}
+                                    style={{ width:"100%", marginTop:20, padding:14, borderRadius:12, border:"none", cursor:"pointer",
+                                        background:"linear-gradient(135deg,#7c3aed,#5b21b6)", color:"#fff", fontSize:15, fontWeight:700 }}>
+                                Back to Menu
+                            </button>
+                        </div>
+                    ) : (
+                        <>
+                            <h2 style={{ margin:"0 0 4px", fontSize:19, color:"var(--text-primary)", fontWeight:700, display:"flex", alignItems:"center", gap:8 }}>
+                                <FontAwesomeIcon icon={faChair} style={{ color:"#c9a84c" }} /> Reserve a table
+                            </h2>
+                            <p style={{ margin:"0 0 20px", color:"var(--text-muted)", fontSize:13 }}>We'll confirm your reservation by phone.</p>
+
+                            <div className="input-row">
+                                <input type="text" placeholder="Your name *" value={reservationForm.guest_name}
+                                       onChange={e => setReservationForm(f => ({ ...f, guest_name: e.target.value }))}
+                                       style={{ padding:"12px", width:"100%" }} />
+                                <input type="tel" placeholder="Phone number *" value={reservationForm.phone}
+                                       inputMode="tel" onChange={e => setReservationForm(f => ({ ...f, phone: e.target.value }))}
+                                       style={{ padding:"12px", width:"100%" }} />
+                            </div>
+                            <div className="input-row">
+                                <input type="number" min={1} placeholder="Party size *" value={reservationForm.party_size}
+                                       onChange={e => setReservationForm(f => ({ ...f, party_size: e.target.value }))}
+                                       style={{ padding:"12px", width:"100%" }} />
+                                <div style={{ display:"flex", gap:8 }}>
+                                    <input type="date" value={reservationForm.date}
+                                           onChange={e => setReservationForm(f => ({ ...f, date: e.target.value }))}
+                                           style={{ padding:"12px", width:"100%" }} />
+                                    <input type="time" value={reservationForm.time}
+                                           onChange={e => setReservationForm(f => ({ ...f, time: e.target.value }))}
+                                           style={{ padding:"12px", width:"100%" }} />
+                                </div>
+                            </div>
+                            <textarea placeholder="Special requests? (optional)" value={reservationForm.notes}
+                                      onChange={e => setReservationForm(f => ({ ...f, notes: e.target.value }))}
+                                      style={{ width:"100%", padding:"12px", borderRadius:10, resize:"none", height:70, marginBottom:16 }} />
+
+                            <button onClick={submitReservation} disabled={reservationSubmitting}
+                                    style={{ width:"100%", padding:14, borderRadius:12, border:"none",
+                                        cursor: reservationSubmitting ? "wait" : "pointer",
+                                        background: reservationSubmitting ? "var(--border-color)" : "linear-gradient(135deg,#7c3aed,#5b21b6)",
+                                        color: reservationSubmitting ? "var(--text-muted)" : "#fff",
+                                        fontSize:15, fontWeight:700, display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}>
+                                {reservationSubmitting
+                                    ? <><FontAwesomeIcon icon={faSpinner} spin /> Sending…</>
+                                    : <><FontAwesomeIcon icon={faCalendarCheck} /> Request Reservation</>}
+                            </button>
+                        </>
+                    )}
+                </div>
+            )}
 
             {/* ════════ BARTENDER DASHBOARD ════════ */}
             {scene === "bartender" && (
@@ -2207,7 +2510,7 @@ export default function App() {
                             {historyOrders.length > 0 && (
                                 <div style={{ marginTop:10, display:"flex", gap:10, flexWrap:"wrap" }}>
                                     <Chip label="Orders" value={historyOrders.length} />
-                                    <Chip label="Revenue" value={`GHC ${historyTotal.toFixed(2)}`} gold />
+                                    <Chip label="Revenue" value={`${currency} ${historyTotal.toFixed(2)}`} gold />
                                 </div>
                             )}
                         </div>
@@ -2289,7 +2592,7 @@ export default function App() {
                                                 <span style={{ color:"var(--text-secondary)", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
                                                     {item.name}{item.variant ? ` · ${item.variant}` : ""} × {item.qty}
                                                 </span>
-                                                    <span style={{ color:"#c9a84c", flexShrink:0 }}>GHC {item.price * item.qty}</span>
+                                                    <span style={{ color:"#c9a84c", flexShrink:0 }}>{currency} {item.price * item.qty}</span>
                                                 </div>
                                             ))}
                                             {order.items.length > 2 && (
@@ -2301,7 +2604,7 @@ export default function App() {
 
                                         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center",
                                             borderTop:"1px solid var(--border-color)", paddingTop:10, gap:8, flexWrap:"wrap" }}>
-                                            <span style={{ fontWeight:700, color:"#c9a84c", fontSize:15 }}>GHC {order.total}</span>
+                                            <span style={{ fontWeight:700, color:"#c9a84c", fontSize:15 }}>{currency} {order.total}</span>
                                             {STATUS_NEXT[order.status] ? (
                                                 <button onClick={e => { e.stopPropagation(); updateStatus(order.id, STATUS_NEXT[order.status]); }}
                                                         style={{ padding:"7px 14px", borderRadius:10, border:"none", cursor:"pointer",
